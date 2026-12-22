@@ -1,0 +1,237 @@
+openapi: 3.1.0
+info:
+  title: Booky Backend API
+  version: 1.0.0
+  description: >-
+    API documentation for the currently implemented Booky authentication
+    endpoints. Authentication uses Laravel Sanctum personal access tokens.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local Laravel development server (replace with the deployed API URL when available)
+tags:
+  - name: Authentication
+    description: Registration, login, logout, and authenticated-user endpoints.
+paths:
+  /api/register:
+    post:
+      tags: [Authentication]
+      summary: Register a borrower account
+      description: Creates a borrower account and returns a Sanctum access token.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Test User
+              phone: '0999123456'
+              password: BookyTest123
+              password_confirmation: BookyTest123
+      responses:
+        '201':
+          description: Account created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                message: Account created successfully.
+                user:
+                  id: 1
+                  name: Test User
+                  phone: '0999123456'
+                  role: borrower
+                token: <access-token>
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/login:
+    post:
+      tags: [Authentication]
+      summary: Log in
+      description: Verifies the phone number and password, then returns a Sanctum access token.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              phone: '0999123456'
+              password: BookyTest123
+      responses:
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                message: Login successful.
+                user:
+                  id: 1
+                  name: Test User
+                  phone: '0999123456'
+                  role: borrower
+                token: <access-token>
+        '401':
+          description: Invalid phone number or password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Invalid phone number or password.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/logout:
+    post:
+      tags: [Authentication]
+      summary: Log out
+      description: Revokes the current access token.
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Logout successful.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/user:
+    get:
+      tags: [Authentication]
+      summary: Get the authenticated user
+      description: Returns the user associated with the supplied valid access token.
+      operationId: getAuthenticatedUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Test User
+                phone: '0999123456'
+                role: borrower
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, phone, password, password_confirmation]
+      properties:
+        name:
+          type: string
+          example: Test User
+        phone:
+          type: string
+          description: Phone number used as the account identifier.
+          example: '0999123456'
+        password:
+          type: string
+          format: password
+          example: BookyTest123
+        password_confirmation:
+          type: string
+          format: password
+          example: BookyTest123
+    LoginRequest:
+      type: object
+      required: [phone, password]
+      properties:
+        phone:
+          type: string
+          example: '0999123456'
+        password:
+          type: string
+          format: password
+          example: BookyTest123
+    User:
+      type: object
+      description: User fields returned by the current authentication endpoints.
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Test User
+        phone:
+          type: string
+          example: '0999123456'
+        role:
+          type: string
+          example: borrower
+      additionalProperties: true
+    AuthResponse:
+      type: object
+      required: [message, user, token]
+      properties:
+        message:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+          description: Sanctum personal access token. Store securely and send as a Bearer token.
+          example: <access-token>
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    ValidationError:
+      type: object
+      description: Laravel validation error response.
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      additionalProperties: true
+    Unauthenticated:
+      description: Missing, invalid, or revoked access token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Unauthenticated.
+  responses:
+    ValidationError:
+      description: The request failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    Unauthenticated:
+      description: Missing, invalid, or revoked access token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Unauthenticated.
