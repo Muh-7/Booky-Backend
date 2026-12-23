@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->string('phone')->unique()->after('id');
             $table->string('role')->default('borrower')->after('phone');
-
+            $table->dropUnique(['email']);
             $table->dropColumn('email');
             $table->dropColumn('email_verified_at');
         });
