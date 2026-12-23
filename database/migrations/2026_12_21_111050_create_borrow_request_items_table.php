@@ -23,6 +23,8 @@ return new class extends Migration
 
             $table->date('due_date');
 
+            $table->timestamp('returned_at')->nullable();
+
             $table->decimal('price_at_request', 10, 2);
 
             $table->timestamps();
