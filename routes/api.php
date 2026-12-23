@@ -9,6 +9,10 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::post('/logout', [AuthController::class, 'logout'])
 ->middleware('auth:sanctum');
 
+Route::middleware(['auth:sanctum', 'owner'])->group(function () {
+    Route::get('/owner-test', fn () => response()->json(['message' => 'Welcome owner']));
+});
+
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
