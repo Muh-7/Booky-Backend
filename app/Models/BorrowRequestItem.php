@@ -4,7 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+#[Fillable(['book_id', 'quantity', 'due_date', 'price_at_request'])]
 class BorrowRequestItem extends Model
 {
     public function borrowRequest(): BelongsTo
