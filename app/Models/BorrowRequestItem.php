@@ -17,4 +17,13 @@ class BorrowRequestItem extends Model
     {
         return $this->belongsTo(Book::class);
     }
+
+    protected function casts(): array
+    {
+    return [
+        'due_date' => 'date',
+        'returned_at' => 'datetime',
+    ];
+    }
+    
 }
