@@ -21,6 +21,8 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ]);
 
+        $user->refresh();
+        
         $token = $user->createToken('booky-mobile')->plainTextToken;
 
         return response()->json([
