@@ -15,7 +15,7 @@ return new class extends Migration
             ->constrained()
             ->restrictOnDelete();
 
-            $table->string('status')->default('pending');
+            $table->string('status')->default('preparing');
 
             $table->string('payment_status')->default('unpaid');
 
