@@ -18,7 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? null
                 : route('login')
         );
+        
+        $middleware->alias(['owner' => \App\Http\Middleware\EnsureUserIsOwner::class]);
     })
+
+
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
