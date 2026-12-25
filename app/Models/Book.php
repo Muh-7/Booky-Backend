@@ -30,4 +30,12 @@ class Book extends Model
     {
         return $this->hasMany(Favorite::class);
     }
+
+    protected function casts(): array
+    {
+    return [
+        'price' => 'decimal:2',
+    ];
+    }
+
 }
