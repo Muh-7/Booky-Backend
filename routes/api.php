@@ -2,20 +2,25 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\CategoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// for anyone
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1'); # 5 tries per minute then gave a 429 error code
-Route::post('/logout', [AuthController::class, 'logout'])
-->middleware('auth:sanctum');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-Route::middleware(['auth:sanctum', 'owner'])->group(function () {
-    Route::get('/owner-test', fn () => response()->json(['message' => 'Welcome owner']));
+// for authenticated users
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', fn (Request $request) => $request->user());
+
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/books', [BookController::class, 'index']);
+    Route::get('/books/{book}', [BookController::class, 'show']);
 });
 
-Route::post('/books', [BookController::class, 'store']);
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Library Owner
+Route::middleware(['auth:sanctum', 'owner'])->group(function () {
+    Route::post('/books', [BookController::class, 'store']);
+});
