@@ -2,10 +2,60 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreBorrowRequestRequest;
+use App\Models\Book;
+use App\Models\BorrowRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BorrowRequestController extends Controller
 {
-    //
+    public function store(StoreBorrowRequestRequest $request)
+    {
+        $validated = $request->validated();
+
+        $borrowRequest = DB::transaction(function () use ($request, $validated) {
+            $borrowRequest = $request->user()->borrowRequests()->create([
+                'delivery_address' => $validated['delivery_address'],
+                'payment_method' => $validated['payment_method'],
+            ]);
+
+            foreach ($validated['items'] as $index => $item) {
+                $book = Book::findOrFail($item['book_id']);
+
+                if ($item['quantity'] > $book->quantity) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" => "Only {$book->quantity} copies of this book are available.",
+                    ]);
+                }
+
+                $borrowRequest->items()->create([
+                    'book_id' => $book->id,
+                    'quantity' => $item['quantity'],
+                    'due_date' => $item['due_date'],
+                    'price_at_request' => $book->price,
+                ]);
+            }
+
+            return $borrowRequest;
+        });
+
+        return response()->json([
+            'message' => 'Borrow request created successfully.',
+            'borrow_request' => $borrowRequest->refresh()->load('items.book'),
+        ], 201);
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        return BorrowRequest::with(['user', 'items.book'])
+            ->when($user->role === UserRole::Borrower, fn ($query) => $query->where('user_id', $user->id))
+            ->latest()
+            ->paginate(15);
+    }
 }
