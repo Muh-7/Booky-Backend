@@ -22,9 +22,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/borrow-requests', [BorrowRequestController::class, 'index']);
     Route::post('/borrow-requests', [BorrowRequestController::class, 'store']);
+    Route::patch('/borrow-requests/{borrowRequest}/status', [BorrowRequestController::class, 'updateStatus']);
 });
 
 // Library Owner
 Route::middleware(['auth:sanctum', 'owner'])->group(function () {
     Route::post('/books', [BookController::class, 'store']);
+    Route::patch('/borrow-requests/{borrowRequest}/payment', [BorrowRequestController::class, 'updatePayment']);
 });

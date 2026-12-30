@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\UserRole;
+use App\Enums\BorrowStatus;
+use App\Enums\PaymentStatus;
+use Illuminate\Validation\Rule;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBorrowRequestRequest;
 use App\Models\Book;
@@ -49,6 +52,8 @@ class BorrowRequestController extends Controller
         ], 201);
     }
 
+    
+    
     public function index(Request $request)
     {
         $user = $request->user();
@@ -58,4 +63,78 @@ class BorrowRequestController extends Controller
             ->latest()
             ->paginate(15);
     }
+
+
+        public function updateStatus(Request $request, BorrowRequest $borrowRequest)
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::enum(BorrowStatus::class)],
+        ]);
+
+        $user = $request->user();
+        $newStatus = BorrowStatus::from($validated['status']);
+
+        if ($user->role === UserRole::Borrower) {
+            abort_if($borrowRequest->user_id !== $user->id, 403, 'This request is not yours.');
+            abort_if($newStatus !== BorrowStatus::Received, 403, 'You can only confirm receiving the request.');
+        }
+
+        $borrowRequest = DB::transaction(function () use ($borrowRequest, $newStatus) {
+            $borrowRequest = BorrowRequest::with('items')->lockForUpdate()->findOrFail($borrowRequest->id);
+
+            $nextStatus = match ($borrowRequest->status) {
+                BorrowStatus::Preparing => BorrowStatus::Sent,
+                BorrowStatus::Sent => BorrowStatus::Received,
+                BorrowStatus::Received => null,
+            };
+
+            if ($newStatus !== $nextStatus) {
+                throw ValidationException::withMessages([
+                    'status' => "Cannot change status from {$borrowRequest->status->value} to {$newStatus->value}.",
+                ]);
+            }
+
+            if ($newStatus === BorrowStatus::Sent) {
+                foreach ($borrowRequest->items as $item) {
+                    $updated = Book::whereKey($item->book_id)
+                        ->where('quantity', '>=', $item->quantity)
+                        ->decrement('quantity', $item->quantity);
+
+                    if ($updated === 0) {
+                        throw ValidationException::withMessages([
+                            'status' => "Not enough copies of book {$item->book_id}.",
+                        ]);
+                    }
+                }
+            }
+
+            $borrowRequest->status = $newStatus;
+            $borrowRequest->save();
+
+            return $borrowRequest;
+        });
+
+        return response()->json([
+            'message' => 'Status updated successfully.',
+            'borrow_request' => $borrowRequest->load('items.book'),
+        ]);
+    }
+
+    public function updatePayment(Request $request, BorrowRequest $borrowRequest)
+    {
+        $validated = $request->validate([
+            'payment_status' => ['required', Rule::enum(PaymentStatus::class)],
+        ]);
+
+        $borrowRequest->payment_status = PaymentStatus::from($validated['payment_status']);
+        $borrowRequest->save();
+
+        return response()->json([
+            'message' => 'Payment status updated successfully.',
+            'borrow_request' => $borrowRequest->load('items.book'),
+        ]);
+    }
+
+
+
 }
