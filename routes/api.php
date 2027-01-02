@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\BorrowRequestController;
 use App\Http\Controllers\Api\FavoriteController;
+use App\Http\Controllers\Api\ReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -42,7 +43,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
 // Library Owner
 Route::middleware(['auth:sanctum', 'owner'])->group(function () {
+
     Route::post('/books', [BookController::class, 'store']);
+    
     Route::patch('/borrow-requests/{borrowRequest}/payment', [BorrowRequestController::class, 'updatePayment']);
     Route::patch('/borrow-request-items/{item}/return', [BorrowRequestController::class, 'returnItem']);
+
+    
+    Route::get('/reports/summary', [ReportController::class, 'summary']);
+    Route::get('/reports/top-books', [ReportController::class, 'topBooks']);
 });
