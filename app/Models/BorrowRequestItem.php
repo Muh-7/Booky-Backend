@@ -21,7 +21,7 @@ class BorrowRequestItem extends Model
     protected function casts(): array
     {
     return [
-        'due_date' => 'date',
+        'due_date' => 'date:Y-m-d',
         'returned_at' => 'datetime',
         'price_at_request' => 'decimal:2',
     ];
