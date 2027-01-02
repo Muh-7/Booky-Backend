@@ -11,6 +11,9 @@ use App\Http\Requests\StoreBorrowRequestRequest;
 use App\Models\Book;
 use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
+use App\Models\User;
+use App\Notifications\NewBorrowRequestNotification;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +49,9 @@ class BorrowRequestController extends Controller
 
             return $borrowRequest;
         });
+        
+        $owners = User::where('role', UserRole::Owner)->get();
+        Notification::send($owners, new NewBorrowRequestNotification($borrowRequest));
 
         return response()->json([
             'message' => 'Borrow request created successfully.',
