@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBorrowRequestRequest;
 use App\Models\Book;
 use App\Models\BorrowRequest;
+use App\Models\BorrowRequestItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -136,5 +137,32 @@ class BorrowRequestController extends Controller
     }
 
 
+
+    public function returnItem(BorrowRequestItem $item)
+    {
+        $item = DB::transaction(function () use ($item) {
+            $item = BorrowRequestItem::with('borrowRequest')->lockForUpdate()->findOrFail($item->id);
+
+            if ($item->borrowRequest->status !== BorrowStatus::Received) {
+                throw ValidationException::withMessages(['item' => 'This book has not been received yet.']);
+            }
+
+            if ($item->returned_at !== null) {
+                throw ValidationException::withMessages(['item' => 'This book has already been returned.']);
+            }
+
+            $item->returned_at = now();
+            $item->save();
+
+            Book::whereKey($item->book_id)->increment('quantity', $item->quantity);
+
+            return $item;
+        });
+
+        return response()->json([
+            'message' => 'Book returned successfully.',
+            'item' => $item->load('book'),
+        ]);
+    }
 
 }
