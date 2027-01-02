@@ -13,7 +13,7 @@ class EnsureUserIsOwner
     {
         if ($request->user()?->role !== UserRole::Owner) {
             return response()->json([
-                'message' => 'This action is allowed for the library owner only.',
+                'message' => __('This action is allowed for the library owner only.'),
             ], 403);
         }
 

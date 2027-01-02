@@ -54,7 +54,7 @@ class BorrowRequestController extends Controller
         Notification::send($owners, new NewBorrowRequestNotification($borrowRequest));
 
         return response()->json([
-            'message' => 'Borrow request created successfully.',
+            'message' => __('Borrow request created successfully.'),
             'borrow_request' => $borrowRequest->refresh()->load('items.book'),
         ], 201);
     }
@@ -82,8 +82,8 @@ class BorrowRequestController extends Controller
         $newStatus = BorrowStatus::from($validated['status']);
 
         if ($user->role === UserRole::Borrower) {
-            abort_if($borrowRequest->user_id !== $user->id, 403, 'This request is not yours.');
-            abort_if($newStatus !== BorrowStatus::Received, 403, 'You can only confirm receiving the request.');
+            abort_if($borrowRequest->user_id !== $user->id, 403, __('This request is not yours.'));
+            abort_if($newStatus !== BorrowStatus::Received, 403, __('You can only confirm receiving the request.'));
         }
 
         $borrowRequest = DB::transaction(function () use ($borrowRequest, $newStatus) {
@@ -122,7 +122,7 @@ class BorrowRequestController extends Controller
         });
 
         return response()->json([
-            'message' => 'Status updated successfully.',
+            'message' => __('Status updated successfully.'),
             'borrow_request' => $borrowRequest->load('items.book'),
         ]);
     }
@@ -137,7 +137,7 @@ class BorrowRequestController extends Controller
         $borrowRequest->save();
 
         return response()->json([
-            'message' => 'Payment status updated successfully.',
+            'message' => __('Payment status updated successfully.'),
             'borrow_request' => $borrowRequest->load('items.book'),
         ]);
     }
@@ -150,11 +150,11 @@ class BorrowRequestController extends Controller
             $item = BorrowRequestItem::with('borrowRequest')->lockForUpdate()->findOrFail($item->id);
 
             if ($item->borrowRequest->status !== BorrowStatus::Received) {
-                throw ValidationException::withMessages(['item' => 'This book has not been received yet.']);
+                throw ValidationException::withMessages(['item' => __('This book has not been received yet.')]);
             }
 
             if ($item->returned_at !== null) {
-                throw ValidationException::withMessages(['item' => 'This book has already been returned.']);
+                throw ValidationException::withMessages(['item' => __('This book has already been returned.')]);
             }
 
             $item->returned_at = now();
@@ -166,7 +166,7 @@ class BorrowRequestController extends Controller
         });
 
         return response()->json([
-            'message' => 'Book returned successfully.',
+            'message' => __('Book returned successfully.'),
             'item' => $item->load('book'),
         ]);
     }

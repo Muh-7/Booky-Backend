@@ -26,7 +26,7 @@ class AuthController extends Controller
         $token = $user->createToken('booky-mobile')->plainTextToken;
 
         return response()->json([
-            'message' => 'Account created successfully.',
+            'message' => __('Account created successfully.'),
             'user' => $user,
             'token' => $token,
         ], 201);
@@ -42,14 +42,14 @@ class AuthController extends Controller
 
         if (!$user || !Hash::check($validated['password'], $user->password)) {
             return response()->json([
-                'message' => 'Invalid phone number or password.',
+                'message' => __('Invalid phone number or password.'),
             ], 401);
         }
 
         $token = $user->createToken('booky-mobile')->plainTextToken;
 
         return response()->json([
-            'message' => 'Login successful.',
+            'message' => __('Login successful.'),
             'user' => $user,
             'token' => $token,
         ]);
@@ -61,7 +61,7 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'message' => 'Logout successful.',
+            'message' => __('Logout successful.'),
         ]);
     }
 

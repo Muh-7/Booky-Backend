@@ -23,6 +23,6 @@ class NotificationController extends Controller
     {
         $request->user()->notifications()->findOrFail($id)->markAsRead();
 
-        return response()->json(['message' => 'Notification marked as read.']);
+        return response()->json(['message' => __('Notification marked as read.')]);
     }
 }

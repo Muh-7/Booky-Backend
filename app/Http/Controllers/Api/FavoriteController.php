@@ -17,13 +17,13 @@ class FavoriteController extends Controller
     {
         $request->user()->favoriteBooks()->syncWithoutDetaching($book->id);
 
-        return response()->json(['message' => 'Book added to favorites.']);
+        return response()->json(['message' => __('Book added to favorites.')]);
     }
 
     public function destroy(Request $request, Book $book)
     {
         $request->user()->favoriteBooks()->detach($book->id);
 
-        return response()->json(['message' => 'Book removed from favorites.']);
+        return response()->json(['message' => __('Book removed from favorites.')]);
     }
 }

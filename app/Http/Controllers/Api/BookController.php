@@ -28,7 +28,7 @@ class BookController extends Controller
         });
 
         return response()->json([
-            'message' => 'Book created successfully.',
+            'message' => __('Book created successfully.'),
             'book' => $book->load(['category', 'authors']),
         ], 201);
     }
